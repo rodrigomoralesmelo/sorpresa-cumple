@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>¡Feliz Cumpleaños!</title>
+  <style>
+    body,
+    html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: 'Arial', sans-serif;
+      overflow: hidden;
+      background-color: #111;
+    }
+
+    .pantalla {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      transition: opacity 1s;
+    }
+
+    /* Clases para cambiar entre pantallas */
+    .oculto {
+      opacity: 0;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .visible {
+      opacity: 1;
+      z-index: 10;
+    }
+
+    /* Pantalla 1: Inicio (Collage K-pop) */
+    #inicio {
+      background: url('fondo.png') center/cover no-repeat;
+    }
+
+    #btn-comenzar {
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      padding: 15px 40px;
+      font-size: 22px;
+      font-weight: bold;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+      transition: transform 0.2s;
+    }
+
+    #btn-comenzar:hover {
+      transform: scale(1.1);
+    }
+
+    /* Pantalla 2: Puzzle (Reutilizada para ambos niveles) */
+    #pantalla-puzzle {
+      background-color: #222;
+    }
+
+    #puzzle-container {
+      background-color: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    h2 {
+      margin-top: 0;
+      color: #333;
+      margin-bottom: 15px;
+    }
+
+    #tablero {
+      width: 300px;
+      height: 300px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+      background: #ccc;
+      border: 2px solid #333;
+    }
+
+    /* La imagen de fondo ahora se asigna por código según el nivel */
+    .pieza {
+      width: 100px;
+      height: 100px;
+      background-size: 300px 300px;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .seleccionada {
+      border: 4px solid #4CAF50;
+      box-sizing: border-box;
+      opacity: 0.8;
+    }
+
+    /* Botón para saltar el puzzle */
+    #btn-saltar {
+      margin-top: 20px;
+      background-color: #f44336;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      font-size: 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    #btn-saltar:hover {
+      background-color: #d32f2f;
+    }
+
+    /* Pantalla 3: Globos y Felicidades */
+    #celebracion {
+      background-color: #fff0f5;
+      overflow: hidden;
+    }
+
+    h1 {
+      font-size: 4rem;
+      color: #E91E63;
+      text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.2);
+      z-index: 20;
+      padding: 20px;
+    }
+
+    .globo {
+      width: 60px;
+      height: 80px;
+      border-radius: 50%;
+      position: absolute;
+      bottom: -120px;
+      animation: flotar ease-in-out infinite;
+      z-index: 15;
+    }
+
+    .globo::before {
+      content: '';
+      position: absolute;
+      bottom: -15px;
+      left: 29px;
+      width: 2px;
+      height: 60px;
+      background-color: rgba(0, 0, 0, 0.3);
+    }
+
+    @keyframes flotar {
+      0% {
+        transform: translateY(0) rotate(-5deg);
+      }
+
+      100% {
+        transform: translateY(-120vh) rotate(5deg);
+      }
+    }
+
+    /* Pantalla 4: Video */
+    #video-pantalla {
+      background-color: #000;
+    }
+
+    video {
+      max-width: 95%;
+      max-height: 80%;
+      border: 4px solid #E91E63;
+      border-radius: 10px;
+      background: #000;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="inicio" class="pantalla visible">
+    <button id="btn-comenzar">¡Comenzar a Jugar!</button>
+  </div>
+
+  <div id="pantalla-puzzle" class="pantalla oculto">
+    <div id="puzzle-container">
+      <h2 id="titulo-puzzle">Rompecabezas 1</h2>
+      <div id="tablero"></div>
+      <button id="btn-saltar">Pasar al siguiente</button>
+    </div>
+  </div>
+
+  <div id="celebracion" class="pantalla oculto">
+    <h1>¡Felicidades!</h1>
+  </div>
+
+  <div id="video-pantalla" class="pantalla oculto">
+    <video id="video-cumple" src="video.mp4" controls playsinline></video>
+  </div>
+
+  <script>
+    // Variables de control del juego
+    let nivelActual = 1;
+    let bloqueado = false; // Evita que se toquen piezas mientras se cambia de pantalla
+    const tablero = document.getElementById('tablero');
+    const tituloPuzzle = document.getElementById('titulo-puzzle');
+    let piezas = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    let seleccionada = null;
+
+    // Lógica para cambiar de pantalla (CSS)
+    function mostrarPantalla(id) {
+      document.querySelectorAll('.pantalla').forEach(p => p.classList.replace('visible', 'oculto'));
+      document.getElementById(id).classList.replace('oculto', 'visible');
+    }
+
+    // Mezclar piezas y dibujarlas en el tablero
+    function cargarPuzzle() {
+      bloqueado = false;
+      seleccionada = null;
+
+      // Mezclar las piezas 
+      for (let i = piezas.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [piezas[i], piezas[j]] = [piezas[j], piezas[i]];
+      }
+
+      renderizarPuzzle();
+    }
+
+    function renderizarPuzzle() {
+      tablero.innerHTML = '';
+
+      // Asigna la imagen dependiendo del nivel en el que estemos
+      let imagenFondo = nivelActual === 1 ? 'puzzle.png' : 'imagen2.png';
+
+      piezas.forEach((val, index) => {
+        let div = document.createElement('div');
+        div.className = 'pieza';
+        div.style.backgroundImage = `url('${imagenFondo}')`;
+
+        // Calcular la posición del pedacito de imagen
+        let x = (val % 3) * 100;
+        let y = Math.floor(val / 3) * 100;
+        div.style.backgroundPosition = `-${x}px -${y}px`;
+
+        div.onclick = () => {
+          if (bloqueado) return; // Si ya ganó o está cambiando de nivel, no hacer nada
+
+          if (seleccionada === null) {
+            seleccionada = index;
+            renderizarPuzzle();
+          } else {
+            // Intercambiar las dos piezas
+            let temp = piezas[seleccionada];
+            piezas[seleccionada] = piezas[index];
+            piezas[index] = temp;
+            seleccionada = null;
+            renderizarPuzzle();
+            comprobarVictoria();
+          }
+        };
+
+        if (index === seleccionada) div.classList.add('seleccionada');
+        tablero.appendChild(div);
+      });
+    }
+
+    // Comprobar si las piezas están en el orden correcto
+    function comprobarVictoria() {
+      if (piezas.every((val, index) => val === index)) {
+        bloqueado = true; // Bloquear toques mientras procesa la victoria
+        setTimeout(avanzarFase, 800); // Espera casi 1 segundo para mostrar la imagen armada y avanza
+      }
+    }
+
+    // Función principal para avanzar (ya sea armando el puzzle o con el botón)
+    function avanzarFase() {
+      bloqueado = true;
+
+      if (nivelActual === 1) {
+        // Pasar al Nivel 2
+        nivelActual = 2;
+        tituloPuzzle.innerText = "¡Muy bien! Ahora el Nivel 2";
+        document.getElementById('btn-saltar').innerText = "Saltar sorpresa";
+        cargarPuzzle(); // Carga el nuevo puzzle con la imagen2.jpg
+      } else if (nivelActual === 2) {
+        // Terminar e ir a los globos y el video
+        mostrarPantalla('celebracion');
+        crearGlobos();
+
+        // A los 5 segundos de los globos, mostrar y reproducir el video
+        setTimeout(() => {
+          mostrarPantalla('video-pantalla');
+          let video = document.getElementById('video-cumple');
+          video.play().catch(e => console.log("El navegador requiere que el usuario presione play manualmente"));
+        }, 5000);
+      }
+    }
+
+    // Generador de Globos animados
+    function crearGlobos() {
+      const colores = ['#E91E63', '#9C27B0', '#00BCD4', '#4CAF50', '#FFEB3B', '#FF9800'];
+      for (let i = 0; i < 25; i++) {
+        let globo = document.createElement('div');
+        globo.className = 'globo';
+        globo.style.left = (Math.random() * 90) + 'vw';
+        globo.style.backgroundColor = colores[Math.floor(Math.random() * colores.length)];
+        globo.style.animationDuration = (Math.random() * 4 + 4) + 's';
+        globo.style.animationDelay = (Math.random() * 2) + 's';
+        document.getElementById('celebracion').appendChild(globo);
+      }
+    }
+
+    // --- EVENTOS DE LOS BOTONES ---
+
+    // Botón inicial verde
+    document.getElementById('btn-comenzar').addEventListener('click', () => {
+      mostrarPantalla('pantalla-puzzle');
+      cargarPuzzle();
+    });
+
+    // Botón rojo para saltar
+    document.getElementById('btn-saltar').addEventListener('click', () => {
+      if (!bloqueado) {
+        avanzarFase();
+      }
+    });
+
+  </script>
+</body>
+
+</html>
